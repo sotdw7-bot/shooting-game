@@ -129,7 +129,11 @@
   }
   .target.leaving { animation: pop-out .18s ease-in forwards; }
   .target:active { transform: scale(.92); }
-  .target svg { display: block; width: 100%; height: auto; pointer-events: none; }
+  .target svg { display: block; width: 100%; height: auto; pointer-events: none; animation: idle-bob 1.7s ease-in-out infinite; }
+  @keyframes idle-bob {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50%      { transform: translateY(-4px) rotate(1deg); }
+  }
 
   @keyframes pop-in {
     0%   { transform: translateY(60px) scale(.4); opacity: 0; }
@@ -262,6 +266,62 @@
 </style>
 </head>
 <body>
+<!-- ===== 공유 그라디언트/필터 (입체감용) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="gSkin" cx="40%" cy="30%" r="80%">
+    <stop offset="0" stop-color="#ffe2c2"/><stop offset=".6" stop-color="#f3caa0"/><stop offset="1" stop-color="#d6a074"/>
+  </radialGradient>
+  <linearGradient id="gHair" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#7a5228"/><stop offset="1" stop-color="#3f2810"/>
+  </linearGradient>
+  <radialGradient id="gWHat" cx="40%" cy="28%" r="85%">
+    <stop offset="0" stop-color="#e9b75f"/><stop offset="1" stop-color="#a3661d"/>
+  </radialGradient>
+  <radialGradient id="gWShirt" cx="42%" cy="24%" r="95%">
+    <stop offset="0" stop-color="#fbe066"/><stop offset="1" stop-color="#d3a41f"/>
+  </radialGradient>
+  <linearGradient id="gVest" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#e6d6b3"/>
+  </linearGradient>
+  <radialGradient id="gRed" cx="40%" cy="30%" r="80%">
+    <stop offset="0" stop-color="#f4694c"/><stop offset="1" stop-color="#b8341c"/>
+  </radialGradient>
+  <radialGradient id="gBWhite" cx="40%" cy="26%" r="90%">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c4d1db"/>
+  </radialGradient>
+  <radialGradient id="gBGreen" cx="40%" cy="30%" r="80%">
+    <stop offset="0" stop-color="#57d989"/><stop offset="1" stop-color="#1f9a4e"/>
+  </radialGradient>
+  <radialGradient id="gBPurple" cx="40%" cy="30%" r="80%">
+    <stop offset="0" stop-color="#a562c7"/><stop offset="1" stop-color="#682d8a"/>
+  </radialGradient>
+  <radialGradient id="gJYellow" cx="42%" cy="24%" r="95%">
+    <stop offset="0" stop-color="#fbe066"/><stop offset="1" stop-color="#d3a41f"/>
+  </radialGradient>
+  <radialGradient id="gJRed" cx="40%" cy="30%" r="80%">
+    <stop offset="0" stop-color="#f4694c"/><stop offset="1" stop-color="#b83227"/>
+  </radialGradient>
+  <linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f7a950"/><stop offset="1" stop-color="#c96a1e"/>
+  </linearGradient>
+  <radialGradient id="gRexBody" cx="42%" cy="26%" r="90%">
+    <stop offset="0" stop-color="#a9e263"/><stop offset="1" stop-color="#5f9a30"/>
+  </radialGradient>
+  <radialGradient id="gRexBelly" cx="45%" cy="30%" r="80%">
+    <stop offset="0" stop-color="#e4f4bb"/><stop offset="1" stop-color="#b3d97a"/>
+  </radialGradient>
+  <radialGradient id="gAlien" cx="40%" cy="26%" r="90%">
+    <stop offset="0" stop-color="#80f2b4"/><stop offset="1" stop-color="#2f9f66"/>
+  </radialGradient>
+  <radialGradient id="gAlienBody" cx="40%" cy="24%" r="95%">
+    <stop offset="0" stop-color="#52d585"/><stop offset="1" stop-color="#1c854a"/>
+  </radialGradient>
+  <radialGradient id="gGold" cx="35%" cy="30%" r="80%">
+    <stop offset="0" stop-color="#ffe89a"/><stop offset="1" stop-color="#e0a92e"/>
+  </radialGradient>
+  <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter>
+</defs></svg>
+
 <div id="game">
   <div id="floor"></div>
 
@@ -394,167 +454,147 @@
         <rect x="10" y="4" width="8" height="14" fill="#8a5c19"/>
         <rect x="102" y="4" width="8" height="14" fill="#8a5c19"/>
         <rect x="6" y="12" width="108" height="30" rx="7" fill="${col}" stroke="#5c3d10" stroke-width="3"/>
+        <rect x="9" y="14" width="102" height="7" rx="4" fill="#fff" opacity=".22"/>
         <rect x="12" y="17" width="96" height="20" rx="4" fill="#fff8e7"/>
+        <rect x="12" y="17" width="96" height="6" rx="3" fill="#fff" opacity=".5"/>
         <text x="60" y="33" text-anchor="middle" font-family="Baloo 2, sans-serif"
               font-size="20" font-weight="800" fill="${col}">${value}</text>
       </g>`;
   }
 
   const FACES = {
-    // 우디 — 카우보이 모자, 소가죽 조끼, 노랑+빨강 체크 셔츠, 빨강 스카프
+    // 우디 — 카우보이 모자, 소가죽 조끼, 노랑 체크 셔츠, 빨강 스카프 (입체 셰이딩)
     woody: (v) => `
       <svg viewBox="0 0 120 170">
-        <!-- 셔츠(체크) -->
-        <path d="M33 128 Q31 98 50 91 L70 91 Q89 98 87 128 Z" fill="#f2c531"/>
-        <g stroke="#d64f2b" stroke-width="1.6" opacity=".65">
-          <path d="M42 92 L40 128 M52 91 L52 128 M68 91 L68 128 M79 93 L82 128"/>
-          <path d="M33 104 L87 104 M32 116 L88 116"/>
+        <ellipse cx="60" cy="126" rx="30" ry="6" fill="#000" opacity=".12"/>
+        <path d="M33 128 Q31 98 50 91 L70 91 Q89 98 87 128 Z" fill="url(#gWShirt)"/>
+        <g stroke="#c0431f" stroke-width="1.3" opacity=".45">
+          <path d="M42 94 L40 128 M52 92 L52 128 M68 92 L68 128 M79 95 L82 128"/>
+          <path d="M34 106 L86 106 M33 118 L87 118"/>
         </g>
-        <!-- 소가죽 조끼 -->
-        <path d="M41 91 L34 128 L47 128 L51 97 Z" fill="#fdf8ef" stroke="#c9a96a" stroke-width="1.4"/>
-        <path d="M79 91 L86 128 L73 128 L69 97 Z" fill="#fdf8ef" stroke="#c9a96a" stroke-width="1.4"/>
-        <ellipse cx="42" cy="110" rx="3.2" ry="4.5" fill="#2f2418"/>
-        <ellipse cx="81" cy="118" rx="2.6" ry="3.6" fill="#2f2418"/>
-        <ellipse cx="45" cy="121" rx="2" ry="2.6" fill="#2f2418"/>
-        <!-- 빨강 스카프 -->
-        <path d="M49 90 Q60 99 71 90 L67 98 Q60 103 53 98 Z" fill="#d64f2b"/>
-        <!-- 목 -->
-        <rect x="53" y="84" width="14" height="10" fill="#f0c398"/>
-        <!-- 귀 -->
-        <circle cx="31" cy="62" r="6" fill="#f0c398"/><circle cx="89" cy="62" r="6" fill="#f0c398"/>
-        <!-- 얼굴 -->
-        <path d="M33 60 Q33 34 60 34 Q87 34 87 60 Q87 82 60 88 Q33 82 33 60 Z" fill="#f3caa0"/>
-        <!-- 갈색 머리 -->
-        <path d="M36 46 Q42 34 52 37 Q56 31 62 36 Q70 32 78 42 Q66 40 60 44 Q48 40 36 46 Z" fill="#5b3a1a"/>
-        <!-- 카우보이 모자 -->
-        <path d="M20 52 Q60 62 100 52 Q96 44 60 45 Q24 44 20 52 Z" fill="#c78a3c" stroke="#9c6a22" stroke-width="1.4"/>
-        <path d="M39 46 Q43 22 60 22 Q77 22 81 46 Q60 39 39 46 Z" fill="#d69a44" stroke="#9c6a22" stroke-width="1.4"/>
-        <ellipse cx="60" cy="46" rx="21" ry="4.5" fill="#b87e30" opacity=".6"/>
-        <!-- 눈썹 -->
-        <path d="M45 55 q6 -3 11 -0.5" stroke="#6b4423" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <path d="M64 54.5 q5 -2.5 11 0.5" stroke="#6b4423" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <!-- 눈 -->
-        <ellipse cx="52" cy="62" rx="4" ry="5.2" fill="#fff"/><circle cx="52.8" cy="63" r="2.5" fill="#2f2418"/>
-        <ellipse cx="68" cy="62" rx="4" ry="5.2" fill="#fff"/><circle cx="67.2" cy="63" r="2.5" fill="#2f2418"/>
-        <!-- 큰 미소 -->
-        <path d="M47 73 Q60 88 73 73 Q60 79 47 73 Z" fill="#fff" stroke="#8a4a2a" stroke-width="1.8"/>
-        <path d="M45 72 Q60 78 75 72" stroke="#8a4a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <ellipse cx="43" cy="72" rx="4.5" ry="3" fill="#f0a58a" opacity=".55"/>
-        <ellipse cx="77" cy="72" rx="4.5" ry="3" fill="#f0a58a" opacity=".55"/>
+        <path d="M49 94 Q44 104 46 122" stroke="#fff" stroke-width="3" opacity=".22" fill="none" stroke-linecap="round"/>
+        <path d="M41 91 L34 128 L47 128 L51 97 Z" fill="url(#gVest)" stroke="#c9a96a" stroke-width="1"/>
+        <path d="M79 91 L86 128 L73 128 L69 97 Z" fill="url(#gVest)" stroke="#c9a96a" stroke-width="1"/>
+        <ellipse cx="42" cy="110" rx="3" ry="4.2" fill="#2f2418"/>
+        <ellipse cx="81" cy="118" rx="2.4" ry="3.4" fill="#2f2418"/>
+        <ellipse cx="45" cy="121" rx="1.8" ry="2.4" fill="#2f2418"/>
+        <path d="M49 90 Q60 99 71 90 L67 98 Q60 103 53 98 Z" fill="url(#gRed)"/>
+        <path d="M52 91 Q56 95 60 96" stroke="#fff" stroke-width="1.4" opacity=".4" fill="none"/>
+        <rect x="53" y="83" width="14" height="10" fill="url(#gSkin)"/>
+        <circle cx="31" cy="62" r="6" fill="url(#gSkin)"/><circle cx="89" cy="62" r="6" fill="url(#gSkin)"/>
+        <path d="M33 60 Q33 34 60 34 Q87 34 87 60 Q87 82 60 88 Q33 82 33 60 Z" fill="url(#gSkin)"/>
+        <ellipse cx="60" cy="85" rx="15" ry="4" fill="#c98a5c" opacity=".28"/>
+        <path d="M36 46 Q42 34 52 37 Q56 31 62 36 Q70 32 78 42 Q66 40 60 44 Q48 40 36 46 Z" fill="url(#gHair)"/>
+        <path d="M20 52 Q60 63 100 52 Q96 43 60 45 Q24 43 20 52 Z" fill="url(#gWHat)" stroke="#8c5e1e" stroke-width="1"/>
+        <path d="M39 46 Q43 22 60 22 Q77 22 81 46 Q60 39 39 46 Z" fill="url(#gWHat)" stroke="#8c5e1e" stroke-width="1"/>
+        <ellipse cx="51" cy="30" rx="9" ry="4.5" fill="#fff" opacity=".2"/>
+        <ellipse cx="60" cy="46" rx="21" ry="4" fill="#7a5216" opacity=".35"/>
+        <path d="M45 55 q6 -3 11 -0.5" stroke="#5b3a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M64 54.5 q5 -2.5 11 0.5" stroke="#5b3a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="52" cy="62" rx="4" ry="5.2" fill="#fff"/><circle cx="52.8" cy="63" r="2.5" fill="#2f2418"/><circle cx="53.9" cy="61.5" r=".9" fill="#fff"/>
+        <ellipse cx="68" cy="62" rx="4" ry="5.2" fill="#fff"/><circle cx="67.2" cy="63" r="2.5" fill="#2f2418"/><circle cx="68.3" cy="61.5" r=".9" fill="#fff"/>
+        <ellipse cx="60" cy="68" rx="2.6" ry="2.1" fill="#e6a97e"/><ellipse cx="59" cy="67.3" rx="1" ry=".8" fill="#fff" opacity=".5"/>
+        <path d="M47 73 Q60 88 73 73 Q60 79 47 73 Z" fill="#fff" stroke="#8a4a2a" stroke-width="1.6"/>
+        <path d="M45 72 Q60 78 75 72" stroke="#8a4a2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="43" cy="72" rx="4.5" ry="3" fill="#f0857a" opacity=".45"/>
+        <ellipse cx="77" cy="72" rx="4.5" ry="3" fill="#f0857a" opacity=".45"/>
+        <ellipse cx="47" cy="51" rx="9" ry="7" fill="#fff" opacity=".2" filter="url(#soft)"/>
         <g transform="translate(0,128)">${plaqueSVG(v)}</g>
       </svg>`,
-    // 버즈 — 흰 우주복, 초록/보라 패널, 보라 후드, 초록 헬멧
+    // 버즈 — 흰 우주복, 초록/보라 패널, 보라 후드, 초록 헬멧 (입체 셰이딩)
     buzz: (v) => `
       <svg viewBox="0 0 120 170">
-        <!-- 우주복 몸통 -->
-        <path d="M32 128 Q30 98 51 91 L69 91 Q90 98 88 128 Z" fill="#f5f8fb" stroke="#c7d2da" stroke-width="1.5"/>
-        <!-- 초록 가슴 패널 -->
-        <rect x="45" y="98" width="30" height="22" rx="5" fill="#37bf67" stroke="#2b8a4e" stroke-width="1.5"/>
-        <circle cx="52" cy="105" r="2.6" fill="#e74c3c"/><circle cx="60" cy="105" r="2.6" fill="#f4d03f"/><circle cx="68" cy="105" r="2.6" fill="#2f80ed"/>
-        <rect x="50" y="112" width="20" height="4" rx="2" fill="#1f6b3a"/>
-        <!-- 보라 어깨/칼라 -->
-        <path d="M42 92 L60 101 L78 92 L75 99 L60 108 L45 99 Z" fill="#8e44ad"/>
-        <!-- 목/턱 -->
-        <path d="M40 58 Q40 40 60 40 Q80 40 80 58 Q80 82 60 90 Q40 82 40 58 Z" fill="#f3caa0"/>
-        <!-- 턱 갈라짐 -->
-        <path d="M60 82 v6" stroke="#d3a877" stroke-width="1.4" stroke-linecap="round"/>
-        <!-- 보라 후드 -->
-        <path d="M33 60 Q33 30 60 30 Q87 30 87 60 L79 60 Q79 42 60 42 Q41 42 41 60 Z" fill="#7d3ca0"/>
-        <!-- 초록 헬멧 테두리(뒤로 젖힌 돔) -->
+        <ellipse cx="60" cy="126" rx="31" ry="6" fill="#000" opacity=".12"/>
+        <path d="M32 128 Q30 98 51 91 L69 91 Q90 98 88 128 Z" fill="url(#gBWhite)" stroke="#c7d2da" stroke-width="1"/>
+        <path d="M42 92 L60 101 L78 92 L75 99 L60 108 L45 99 Z" fill="url(#gBPurple)"/>
+        <rect x="45" y="99" width="30" height="22" rx="5" fill="url(#gBGreen)" stroke="#1f7a40" stroke-width="1.2"/>
+        <rect x="47" y="101" width="26" height="5" rx="2.5" fill="#fff" opacity=".28"/>
+        <circle cx="52" cy="107" r="2.6" fill="#e74c3c"/><circle cx="60" cy="107" r="2.6" fill="#f4d03f"/><circle cx="68" cy="107" r="2.6" fill="#2f80ed"/>
+        <rect x="50" y="114" width="20" height="4" rx="2" fill="#1f6b3a"/>
+        <path d="M40 58 Q40 40 60 40 Q80 40 80 58 Q80 82 60 90 Q40 82 40 58 Z" fill="url(#gSkin)"/>
+        <ellipse cx="60" cy="87" rx="12" ry="3.5" fill="#c98a5c" opacity=".28"/>
+        <path d="M60 82 v6" stroke="#c9a06f" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M33 60 Q33 30 60 30 Q87 30 87 60 L79 60 Q79 42 60 42 Q41 42 41 60 Z" fill="url(#gBPurple)"/>
         <path d="M40 40 Q60 20 80 40" stroke="#37bf67" stroke-width="4" fill="none" stroke-linecap="round"/>
-        <!-- 눈썹/눈 -->
+        <path d="M44 34 Q60 24 72 33" stroke="#fff" stroke-width="2" opacity=".4" fill="none" stroke-linecap="round"/>
         <path d="M47 56 q5 -2 9 0" stroke="#5b3a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
         <path d="M64 56 q5 -2 9 0" stroke="#5b3a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-        <ellipse cx="53" cy="62" rx="3.6" ry="4.8" fill="#fff"/><circle cx="53" cy="63" r="2.2" fill="#2f2418"/>
-        <ellipse cx="67" cy="62" rx="3.6" ry="4.8" fill="#fff"/><circle cx="67" cy="63" r="2.2" fill="#2f2418"/>
-        <!-- 자신만만한 미소 -->
+        <ellipse cx="53" cy="62" rx="3.6" ry="4.8" fill="#fff"/><circle cx="53" cy="63" r="2.2" fill="#2f2418"/><circle cx="54" cy="61.6" r=".8" fill="#fff"/>
+        <ellipse cx="67" cy="62" rx="3.6" ry="4.8" fill="#fff"/><circle cx="67" cy="63" r="2.2" fill="#2f2418"/><circle cx="68" cy="61.6" r=".8" fill="#fff"/>
+        <ellipse cx="60" cy="68" rx="2.4" ry="2" fill="#e6a97e"/><ellipse cx="59.1" cy="67.4" rx=".9" ry=".7" fill="#fff" opacity=".5"/>
         <path d="M51 73 Q60 81 69 73" stroke="#8a4a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="49" cy="52" rx="7" ry="6" fill="#fff" opacity=".22" filter="url(#soft)"/>
         <g transform="translate(0,128)">${plaqueSVG(v)}</g>
       </svg>`,
-    // 제시 — 빨강 카우걸 모자, 주황 긴 땋은 머리, 노랑 셔츠, 소무늬 바지, 주근깨
+    // 제시 — 빨강 카우걸 모자, 주황 긴 땋은 머리, 노랑 셔츠, 소무늬 바지, 주근깨 (입체 셰이딩)
     jessie: (v) => `
       <svg viewBox="0 0 120 170">
-        <!-- 노랑 셔츠 -->
-        <path d="M33 128 Q31 98 51 91 L69 91 Q89 98 87 128 Z" fill="#f4d33f"/>
-        <!-- 소무늬 바지단 -->
-        <path d="M34 116 L86 116 L87 128 L33 128 Z" fill="#fdfaf3"/>
+        <ellipse cx="60" cy="126" rx="30" ry="6" fill="#000" opacity=".12"/>
+        <path d="M33 128 Q31 98 51 91 L69 91 Q89 98 87 128 Z" fill="url(#gJYellow)"/>
+        <path d="M34 116 L86 116 L87 128 L33 128 Z" fill="url(#gVest)"/>
         <circle cx="44" cy="122" r="3" fill="#2f2418"/><circle cx="60" cy="124" r="2.6" fill="#2f2418"/><circle cx="75" cy="121" r="3.2" fill="#2f2418"/>
-        <!-- 빨강 칼라 -->
-        <path d="M49 90 Q60 99 71 90 L67 98 Q60 103 53 98 Z" fill="#e74c3c"/>
-        <!-- 긴 땋은 머리 -->
-        <path d="M37 66 Q24 98 33 126" stroke="#e8862e" stroke-width="9" fill="none" stroke-linecap="round"/>
-        <path d="M30 100 l14 4 M29 110 l14 4 M30 120 l13 3" stroke="#c96a1e" stroke-width="2"/>
-        <path d="M28 124 l5 10 l6 -9 Z" fill="#e8862e"/>
-        <!-- 노랑 리본 -->
-        <path d="M33 68 l-7 -4 l2 8 Z" fill="#f4d33f"/><path d="M37 68 l7 -4 l-2 8 Z" fill="#f4d33f"/>
-        <!-- 얼굴 -->
-        <path d="M34 62 Q34 38 60 38 Q86 38 86 62 Q86 82 60 88 Q34 82 34 62 Z" fill="#f3caa0"/>
-        <!-- 앞머리 -->
-        <path d="M35 56 Q42 42 60 42 Q78 42 85 56 Q72 49 60 49 Q48 49 35 56 Z" fill="#e8862e"/>
-        <!-- 빨강 카우걸 모자 -->
-        <path d="M24 48 Q60 58 96 48 Q92 39 60 39 Q28 39 24 48 Z" fill="#e74c3c" stroke="#b83227" stroke-width="1.4"/>
-        <path d="M41 41 Q45 20 60 20 Q75 20 79 41 Q60 33 41 41 Z" fill="#e74c3c" stroke="#b83227" stroke-width="1.4"/>
-        <ellipse cx="60" cy="41" rx="19" ry="4" fill="#c0392b" opacity=".6"/>
-        <!-- 눈 -->
-        <ellipse cx="52" cy="62" rx="3.8" ry="5" fill="#fff"/><circle cx="52" cy="63" r="2.3" fill="#2f2418"/>
-        <ellipse cx="68" cy="62" rx="3.8" ry="5" fill="#fff"/><circle cx="68" cy="63" r="2.3" fill="#2f2418"/>
-        <!-- 주근깨 -->
+        <path d="M49 94 Q45 104 47 120" stroke="#fff" stroke-width="3" opacity=".22" fill="none" stroke-linecap="round"/>
+        <path d="M49 90 Q60 99 71 90 L67 98 Q60 103 53 98 Z" fill="url(#gJRed)"/>
+        <path d="M37 66 Q24 98 33 126" stroke="url(#gOrange)" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M30 100 l14 4 M29 110 l14 4 M30 120 l13 3" stroke="#c96a1e" stroke-width="1.8" opacity=".7"/>
+        <path d="M28 124 l5 10 l6 -9 Z" fill="url(#gOrange)"/>
+        <path d="M33 68 l-7 -4 l2 8 Z" fill="url(#gJYellow)"/><path d="M37 68 l7 -4 l-2 8 Z" fill="url(#gJYellow)"/>
+        <path d="M34 62 Q34 38 60 38 Q86 38 86 62 Q86 82 60 88 Q34 82 34 62 Z" fill="url(#gSkin)"/>
+        <ellipse cx="60" cy="85" rx="14" ry="4" fill="#c98a5c" opacity=".28"/>
+        <path d="M35 56 Q42 42 60 42 Q78 42 85 56 Q72 49 60 49 Q48 49 35 56 Z" fill="url(#gOrange)"/>
+        <path d="M24 48 Q60 58 96 48 Q92 39 60 39 Q28 39 24 48 Z" fill="url(#gJRed)" stroke="#b83227" stroke-width="1"/>
+        <path d="M41 41 Q45 20 60 20 Q75 20 79 41 Q60 33 41 41 Z" fill="url(#gJRed)" stroke="#b83227" stroke-width="1"/>
+        <ellipse cx="52" cy="28" rx="8" ry="4" fill="#fff" opacity=".2"/>
+        <ellipse cx="60" cy="41" rx="18" ry="3.5" fill="#a32a20" opacity=".4"/>
+        <ellipse cx="52" cy="62" rx="3.8" ry="5" fill="#fff"/><circle cx="52" cy="63" r="2.3" fill="#2f2418"/><circle cx="53" cy="61.6" r=".8" fill="#fff"/>
+        <ellipse cx="68" cy="62" rx="3.8" ry="5" fill="#fff"/><circle cx="68" cy="63" r="2.3" fill="#2f2418"/><circle cx="69" cy="61.6" r=".8" fill="#fff"/>
         <circle cx="45" cy="70" r="1" fill="#c98a5c"/><circle cx="49" cy="72" r="1" fill="#c98a5c"/>
         <circle cx="75" cy="70" r="1" fill="#c98a5c"/><circle cx="71" cy="72" r="1" fill="#c98a5c"/>
-        <!-- 큰 미소 -->
-        <path d="M48 73 Q60 86 72 73 Q60 80 48 73 Z" fill="#fff" stroke="#8a4a2a" stroke-width="1.8"/>
+        <ellipse cx="60" cy="68" rx="2.3" ry="1.9" fill="#e6a97e"/><ellipse cx="59.1" cy="67.4" rx=".9" ry=".7" fill="#fff" opacity=".5"/>
+        <path d="M48 73 Q60 86 72 73 Q60 80 48 73 Z" fill="#fff" stroke="#8a4a2a" stroke-width="1.6"/>
         <path d="M46 72 Q60 78 74 72" stroke="#8a4a2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="48" cy="53" rx="8" ry="6" fill="#fff" opacity=".2" filter="url(#soft)"/>
         <g transform="translate(0,128)">${plaqueSVG(v)}</g>
       </svg>`,
-    // 렉스 — 초록 티라노, 큰 머리, 작은 팔, 걱정스런 눈썹, 이빨
+    // 렉스 — 초록 티라노, 큰 머리, 작은 팔, 걱정스런 눈썹, 이빨 (입체 셰이딩)
     rex: (v) => `
       <svg viewBox="0 0 120 170">
-        <!-- 몸통/꼬리 -->
-        <path d="M48 128 Q34 112 40 94 Q46 78 66 76 Q90 74 96 96 Q100 114 86 128 Z" fill="#8bc34a"/>
-        <path d="M92 100 Q112 96 116 108 Q104 114 92 108 Z" fill="#8bc34a"/>
-        <!-- 밝은 배 -->
-        <path d="M58 124 Q52 106 64 98 Q80 94 84 112 Q86 122 76 128 Z" fill="#cbe79b"/>
-        <!-- 등 돌기 -->
-        <path d="M50 84 l-8 -5 M55 76 l-5 -9 M64 72 l0 -10 M74 73 l7 -9 M84 80 l8 -6" stroke="#6fa03a" stroke-width="4" stroke-linecap="round"/>
-        <!-- 큰 머리 -->
-        <path d="M38 86 Q34 58 66 56 Q98 56 98 84 Q98 100 74 102 Q48 102 38 86 Z" fill="#8bc34a"/>
-        <!-- 콧구멍 -->
-        <ellipse cx="44" cy="80" rx="1.6" ry="2" fill="#5f8a2f"/>
-        <!-- 입 + 이빨 -->
-        <path d="M39 88 Q60 96 92 90" stroke="#5f8a2f" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="66" cy="127" rx="30" ry="6" fill="#000" opacity=".12"/>
+        <path d="M48 128 Q34 112 40 94 Q46 78 66 76 Q90 74 96 96 Q100 114 86 128 Z" fill="url(#gRexBody)"/>
+        <path d="M92 100 Q112 96 116 108 Q104 114 92 108 Z" fill="url(#gRexBody)"/>
+        <path d="M58 124 Q52 106 64 98 Q80 94 84 112 Q86 122 76 128 Z" fill="url(#gRexBelly)"/>
+        <path d="M50 84 l-8 -5 M55 76 l-5 -9 M64 72 l0 -10 M74 73 l7 -9 M84 80 l8 -6" stroke="#5f8f2e" stroke-width="4" stroke-linecap="round"/>
+        <path d="M38 86 Q34 58 66 56 Q98 56 98 84 Q98 100 74 102 Q48 102 38 86 Z" fill="url(#gRexBody)"/>
+        <ellipse cx="56" cy="66" rx="12" ry="8" fill="#fff" opacity=".18" filter="url(#soft)"/>
+        <ellipse cx="44" cy="80" rx="1.6" ry="2" fill="#4f7d24"/>
+        <path d="M39 88 Q60 96 92 90" stroke="#4f7d24" stroke-width="2" fill="none" stroke-linecap="round"/>
         <path d="M46 89 l3 -4 l3 4 Z M55 90 l3 -4 l3 4 Z M66 90 l3 -4 l3 4 Z M77 89 l3 -4 l3 4 Z" fill="#fff"/>
-        <!-- 걱정스런 눈썹 -->
-        <path d="M56 66 q9 -4 16 1" stroke="#5f8a2f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-        <path d="M78 68 q7 -3 12 1" stroke="#5f8a2f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-        <!-- 눈 -->
-        <circle cx="66" cy="74" r="6.5" fill="#fff"/><circle cx="67.5" cy="75" r="3.2" fill="#111"/>
-        <circle cx="84" cy="74" r="6" fill="#fff"/><circle cx="85.5" cy="75" r="3" fill="#111"/>
-        <!-- 작은 팔 -->
-        <path d="M54 100 q-9 1 -10 10" stroke="#7cb342" stroke-width="6" fill="none" stroke-linecap="round"/>
-        <path d="M44 110 l-4 2 M44 110 l-1 4" stroke="#7cb342" stroke-width="3" stroke-linecap="round"/>
+        <path d="M56 66 q9 -4 16 1" stroke="#4f7d24" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M78 68 q7 -3 12 1" stroke="#4f7d24" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <circle cx="66" cy="74" r="6.5" fill="#fff"/><circle cx="67.5" cy="75" r="3.2" fill="#111"/><circle cx="68.7" cy="73.5" r="1" fill="#fff"/>
+        <circle cx="84" cy="74" r="6" fill="#fff"/><circle cx="85.5" cy="75" r="3" fill="#111"/><circle cx="86.6" cy="73.5" r=".9" fill="#fff"/>
+        <path d="M54 100 q-9 1 -10 10" stroke="#6fa03a" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M44 110 l-4 2 M44 110 l-1 4" stroke="#6fa03a" stroke-width="3" stroke-linecap="round"/>
         <g transform="translate(0,128)">${plaqueSVG(v)}</g>
       </svg>`,
-    // 에일리언(LGM) — 초록, 세 눈, 안테나, 우주복 칼라, "우~" 벌린 입
+    // 에일리언(LGM) — 초록, 세 눈, 안테나, 우주복 칼라, "우~" 벌린 입 (입체 셰이딩)
     alien: (v) => `
       <svg viewBox="0 0 120 170">
-        <!-- 초록 우주복 몸통 -->
-        <path d="M34 128 Q32 100 60 96 Q88 100 86 128 Z" fill="#37bf67"/>
-        <!-- 은색 칼라 -->
-        <path d="M42 100 Q60 110 78 100 L74 106 Q60 114 46 106 Z" fill="#d8e0e6"/>
+        <ellipse cx="60" cy="126" rx="28" ry="6" fill="#000" opacity=".12"/>
+        <path d="M34 128 Q32 100 60 96 Q88 100 86 128 Z" fill="url(#gAlienBody)"/>
+        <path d="M42 100 Q60 110 78 100 L74 106 Q60 114 46 106 Z" fill="#dfe7ec"/>
+        <path d="M43 101 Q60 110 77 101" stroke="#fff" stroke-width="1.2" opacity=".6" fill="none"/>
         <path d="M55 104 l0 6 M60 105 l0 7 M65 104 l0 6" stroke="#9fb0ba" stroke-width="1.4"/>
-        <!-- 머리 -->
-        <path d="M36 70 Q36 42 60 42 Q84 42 84 70 Q84 92 60 98 Q36 92 36 70 Z" fill="#5fe39a"/>
-        <!-- 안테나 -->
-        <path d="M48 46 Q44 30 40 26" stroke="#3aa76d" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <circle cx="39" cy="24" r="4" fill="#ffd23f"/>
-        <path d="M72 46 Q76 30 80 26" stroke="#3aa76d" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <circle cx="81" cy="24" r="4" fill="#ffd23f"/>
-        <!-- 세 개의 눈 -->
+        <path d="M36 70 Q36 42 60 42 Q84 42 84 70 Q84 92 60 98 Q36 92 36 70 Z" fill="url(#gAlien)"/>
+        <path d="M48 46 Q44 30 40 26" stroke="#2f8f57" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="39" cy="24" r="4" fill="url(#gGold)"/>
+        <path d="M72 46 Q76 30 80 26" stroke="#2f8f57" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="81" cy="24" r="4" fill="url(#gGold)"/>
         <ellipse cx="47" cy="70" rx="7" ry="8.5" fill="#fff" stroke="#2f8f57" stroke-width="1.2"/><circle cx="47" cy="72" r="3.6" fill="#2b2b2b"/><circle cx="48.4" cy="70" r="1.2" fill="#fff"/>
         <ellipse cx="60" cy="65" rx="7.5" ry="9" fill="#fff" stroke="#2f8f57" stroke-width="1.2"/><circle cx="60" cy="67" r="3.8" fill="#2b2b2b"/><circle cx="61.4" cy="65" r="1.2" fill="#fff"/>
         <ellipse cx="73" cy="70" rx="7" ry="8.5" fill="#fff" stroke="#2f8f57" stroke-width="1.2"/><circle cx="73" cy="72" r="3.6" fill="#2b2b2b"/><circle cx="74.4" cy="70" r="1.2" fill="#fff"/>
-        <!-- 벌린 입 -->
-        <ellipse cx="60" cy="86" rx="6" ry="4.5" fill="#2f8f57"/>
+        <ellipse cx="60" cy="86" rx="6" ry="4.5" fill="#256f45"/>
+        <ellipse cx="50" cy="52" rx="8" ry="6" fill="#fff" opacity=".22" filter="url(#soft)"/>
         <g transform="translate(0,128)">${plaqueSVG(v)}</g>
       </svg>`,
   };

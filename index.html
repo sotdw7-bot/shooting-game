@@ -149,6 +149,47 @@
     100% { transform: scale(0) rotate(-10deg); opacity: 0; }
   }
   .target.hit { animation: hit-burst .28s ease-in forwards; }
+  .target.targeted svg { animation: none; }  /* 대포알 날아오는 동안 고정 */
+
+  /* 장난감 대포 */
+  #cannon {
+    position: absolute;
+    left: calc(50% - 45px);
+    bottom: 8%;
+    width: 90px;
+    z-index: 4;
+    transform-origin: 50% 100%;
+    transition: transform .1s ease-out;
+    filter: drop-shadow(0 6px 6px rgba(0,0,0,.28));
+    pointer-events: none;
+  }
+  #cannon.hidden { display: none; }
+  #cannon-inner { transform-origin: 50% 100%; display: block; }
+
+  /* 대포알 */
+  .cannonball {
+    position: absolute;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #eef3f8 0, #7a8896 22%, #3a4653 60%, #171d25 100%);
+    box-shadow: 0 3px 5px rgba(0,0,0,.45), inset -2px -2px 4px rgba(0,0,0,.4);
+    z-index: 13;
+    pointer-events: none;
+  }
+
+  /* 명중 폭발 */
+  .impact {
+    position: absolute;
+    width: 64px; height: 64px;
+    z-index: 14;
+    pointer-events: none;
+    animation: impact-pop .34s ease-out forwards;
+  }
+  @keyframes impact-pop {
+    0%   { transform: translate(-50%, -50%) scale(.3);  opacity: 1; }
+    60%  { opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+  }
 
   /* 점수 팝업 */
   .popup {
@@ -319,6 +360,9 @@
   <radialGradient id="gGold" cx="35%" cy="30%" r="80%">
     <stop offset="0" stop-color="#ffe89a"/><stop offset="1" stop-color="#e0a92e"/>
   </radialGradient>
+  <linearGradient id="gCannon" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#f2664a"/><stop offset=".5" stop-color="#e74c3c"/><stop offset="1" stop-color="#a52c1f"/>
+  </linearGradient>
   <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter>
 </defs></svg>
 
@@ -346,6 +390,27 @@
 
   <!-- 캐릭터 필드 -->
   <div id="field"></div>
+
+  <!-- 장난감 대포 -->
+  <div id="cannon" class="hidden">
+    <span id="cannon-inner">
+      <svg viewBox="0 0 90 100" width="90" height="100" aria-hidden="true">
+        <!-- 포신 -->
+        <rect x="34" y="6" width="22" height="62" rx="10" fill="url(#gCannon)" stroke="#2c3e50" stroke-width="2"/>
+        <rect x="37" y="9" width="6" height="54" rx="3" fill="#fff" opacity=".22"/>
+        <ellipse cx="45" cy="7" rx="11" ry="4" fill="#161f27"/>
+        <ellipse cx="45" cy="6.5" rx="7" ry="2.4" fill="#3a4653"/>
+        <!-- 포가/받침 -->
+        <path d="M17 66 L73 66 L64 85 L26 85 Z" fill="#a56d1f" stroke="#5c3d10" stroke-width="2"/>
+        <rect x="30" y="60" width="30" height="9" rx="4" fill="#c8892e"/>
+        <!-- 바퀴 -->
+        <circle cx="28" cy="87" r="11" fill="#8e5a24" stroke="#5c3d10" stroke-width="3"/>
+        <circle cx="28" cy="87" r="3.4" fill="#c8892e"/>
+        <circle cx="62" cy="87" r="11" fill="#8e5a24" stroke="#5c3d10" stroke-width="3"/>
+        <circle cx="62" cy="87" r="3.4" fill="#c8892e"/>
+      </svg>
+    </span>
+  </div>
 
   <!-- 카운트다운 -->
   <div id="countdown" class="hidden"></div>
@@ -385,6 +450,9 @@
   "use strict";
 
   // ---------- DOM ----------
+  const gameEl = document.getElementById("game");
+  const cannon = document.getElementById("cannon");
+  const cannonInner = document.getElementById("cannon-inner");
   const field = document.getElementById("field");
   const scoreVal = document.getElementById("score-val");
   const comboVal = document.getElementById("combo-val");
@@ -622,6 +690,7 @@
     osc.start(t); osc.stop(t + dur);
   }
   const sfx = {
+    fire()    { beep(200, 0.08, "square", 0.12); beep(110, 0.16, "sawtooth", 0.14); },
     hit()     { beep(660, 0.12, "triangle", 0.18); beep(990, 0.10, "sine", 0.12); },
     big()     { beep(523, 0.10, "triangle", 0.2); setTimeout(()=>beep(784,0.14,"triangle",0.2),70); },
     penalty() { beep(160, 0.28, "sawtooth", 0.22); },
@@ -728,29 +797,105 @@
 
   function onHit(el, isAlien, value, ev) {
     const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height * 0.42;
+
+    // 점수는 즉시 반영(반응성) — 시각 효과는 대포알 명중 시점에
+    let label, cls;
     if (isAlien) {
-      // 페널티
       const penalty = 100;
       score = Math.max(0, score - penalty);
       combo = 0;
-      updateComboUI();
-      showPopup(rect.left + rect.width / 2, rect.top + 30, "-" + penalty, "minus");
-      sfx.penalty();
-      shake();
+      label = "-" + penalty; cls = "minus";
     } else {
       combo++;
       if (combo > bestCombo) bestCombo = combo;
       const mult = comboMultiplier();
       const gained = Math.round(value * mult);
       score += gained;
-      updateComboUI();
-      const label = mult > 1 ? ("+" + gained) : ("+" + value);
-      showPopup(rect.left + rect.width / 2, rect.top + 30, label, "plus");
-      value >= 200 ? sfx.big() : sfx.hit();
+      label = mult > 1 ? ("+" + gained) : ("+" + value); cls = "plus";
     }
-    el.classList.add("hit");
-    setTimeout(() => el.remove(), 280);
+    updateComboUI();
     updateScoreUI();
+
+    // 대포 발사 → 명중하면 폭발 + 팝업 + 소리
+    el.classList.add("targeted");           // 날아오는 동안 흔들림 멈춤
+    fireCannon(cx, cy).then(() => {
+      spawnImpact(cx, cy, isAlien);
+      showPopup(cx, rect.top + 26, label, cls);
+      if (isAlien) { sfx.penalty(); shake(); }
+      else { value >= 200 ? sfx.big() : sfx.hit(); }
+      el.classList.add("hit");
+      setTimeout(() => el.remove(), 280);
+    });
+  }
+
+  // 하단 대포에서 클릭 지점으로 대포알 발사
+  function fireCannon(tx, ty) {
+    const pivotX = window.innerWidth / 2;
+    const pivotY = window.innerHeight * 0.92;     // CSS bottom:8% 의 받침 위치
+    // 수직(위) 기준 조준각 (라디안), 좌우 약 ±57°로 제한
+    let ang = Math.atan2(tx - pivotX, pivotY - ty);
+    ang = Math.max(-1.0, Math.min(1.0, ang));
+    const deg = ang * 180 / Math.PI;
+    if (cannon) cannon.style.transform = "rotate(" + deg + "deg)";
+    if (cannonInner) {
+      cannonInner.animate(
+        [{ transform: "translateY(0)" }, { transform: "translateY(8px)" }, { transform: "translateY(0)" }],
+        { duration: 220, easing: "ease-out" }
+      );
+    }
+    sfx.fire();
+
+    // 포구 위치 (받침 pivot에서 포신 길이만큼 조준 방향으로)
+    const L = 92;
+    const mx = pivotX + Math.sin(ang) * L;
+    const my = pivotY - Math.cos(ang) * L;
+
+    const ball = document.createElement("div");
+    ball.className = "cannonball";
+    ball.style.left = mx + "px";
+    ball.style.top = my + "px";
+    ball.style.transform = "translate(-50%, -50%)";
+    gameEl.appendChild(ball);
+
+    const dx = tx - mx, dy = ty - my;
+    const dist = Math.hypot(dx, dy);
+    const dur = Math.max(90, Math.min(230, dist * 0.42));
+    const anim = ball.animate(
+      [
+        { transform: "translate(-50%,-50%) translate(0,0) rotate(0deg)" },
+        { transform: "translate(-50%,-50%) translate(" + dx + "px," + dy + "px) rotate(360deg)" }
+      ],
+      { duration: dur, easing: "cubic-bezier(.25,.5,.7,1)" }
+    );
+    return new Promise((res) => {
+      anim.onfinish = () => { ball.remove(); res(); };
+    });
+  }
+
+  // 명중 폭발 이펙트
+  function spawnImpact(x, y, isBad) {
+    const spark = isBad ? "#ff5a4d" : "#ffcc33";
+    const core = isBad ? "#ffd0cb" : "#ffe14d";
+    const el = document.createElement("div");
+    el.className = "impact";
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    el.style.transform = "translate(-50%, -50%)";
+    el.innerHTML =
+      '<svg viewBox="0 0 64 64" width="64" height="64">' +
+        '<g stroke="' + spark + '" stroke-width="4" stroke-linecap="round">' +
+          '<line x1="32" y1="32" x2="32" y2="5"/><line x1="32" y1="32" x2="59" y2="32"/>' +
+          '<line x1="32" y1="32" x2="32" y2="59"/><line x1="32" y1="32" x2="5" y2="32"/>' +
+          '<line x1="32" y1="32" x2="50" y2="14"/><line x1="32" y1="32" x2="50" y2="50"/>' +
+          '<line x1="32" y1="32" x2="14" y2="50"/><line x1="32" y1="32" x2="14" y2="14"/>' +
+        '</g>' +
+        '<circle cx="32" cy="32" r="11" fill="#fff"/>' +
+        '<circle cx="32" cy="32" r="7" fill="' + core + '"/>' +
+      '</svg>';
+    gameEl.appendChild(el);
+    setTimeout(() => el.remove(), 360);
   }
 
   function showPopup(x, y, text, cls) {
@@ -760,7 +905,7 @@
     p.style.left = x + "px";
     p.style.top = y + "px";
     p.style.transform = "translateX(-50%)";
-    document.getElementById("game").appendChild(p);
+    gameEl.appendChild(p);
     setTimeout(() => p.remove(), 700);
   }
 
@@ -794,9 +939,12 @@
     timeBadge.classList.remove("warn");
     startScreen.classList.add("hidden");
     endScreen.classList.add("hidden");
+    cannon.classList.add("hidden");
+    cannon.style.transform = "rotate(0deg)";
     runCountdown(() => {
       state = "playing";
       sfx.start();
+      cannon.classList.remove("hidden");
       timerId = setInterval(tick, 1000);
       scheduleSpawn();
     });
@@ -822,6 +970,7 @@
     state = "gameover";
     clearInterval(timerId);
     clearTimeout(spawnId);
+    cannon.classList.add("hidden");
     // 남은 캐릭터 정리
     Array.from(field.children).forEach((c) => {
       c.classList.add("leaving");

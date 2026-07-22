@@ -1,0 +1,12 @@
+# Claude Code 로컬 설정 (사용자 PC 전용)
+.claude/settings.local.json
+
+# OS 생성 파일
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 에디터/IDE
+.vscode/
+.idea/
+*.swp

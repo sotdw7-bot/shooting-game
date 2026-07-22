@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Toy Story Shooting — 토이 슈팅게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --sky-top: #7fd4f5;
+    --sky-bot: #bde9fb;
+    --cloud: #ffffff;
+    --wood: #c8892e;
+    --wood-dark: #a56d1f;
+    --yellow: #f4d03f;
+    --green: #2ecc71;
+    --purple: #8e44ad;
+    --red: #e74c3c;
+    --ink: #3a2a1a;
+    --panel: #fff8e7;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: 'Fredoka', 'Baloo 2', system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  #game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    /* 앤디의 방 — 구름 벽지 하늘 */
+    background:
+      radial-gradient(circle at 18% 22%, rgba(255,255,255,.9) 0 42px, transparent 44px),
+      radial-gradient(circle at 24% 26%, rgba(255,255,255,.9) 0 30px, transparent 32px),
+      radial-gradient(circle at 30% 22%, rgba(255,255,255,.9) 0 36px, transparent 38px),
+      radial-gradient(circle at 68% 14%, rgba(255,255,255,.85) 0 40px, transparent 42px),
+      radial-gradient(circle at 74% 18%, rgba(255,255,255,.85) 0 28px, transparent 30px),
+      radial-gradient(circle at 80% 12%, rgba(255,255,255,.85) 0 34px, transparent 36px),
+      radial-gradient(circle at 45% 58%, rgba(255,255,255,.8) 0 46px, transparent 48px),
+      radial-gradient(circle at 52% 62%, rgba(255,255,255,.8) 0 34px, transparent 36px),
+      radial-gradient(circle at 88% 62%, rgba(255,255,255,.8) 0 40px, transparent 42px),
+      radial-gradient(circle at 94% 66%, rgba(255,255,255,.8) 0 28px, transparent 30px),
+      linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 100%);
+    overflow: hidden;
+  }
+
+  /* 나무 바닥 */
+  #floor {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 16%;
+    background:
+      repeating-linear-gradient(90deg, var(--wood) 0 60px, var(--wood-dark) 60px 62px),
+      linear-gradient(180deg, #d99a3e, #b5781f);
+    border-top: 6px solid #8a5c19;
+    box-shadow: 0 -8px 20px rgba(0,0,0,.15) inset;
+    z-index: 1;
+  }
+  #floor::before {
+    /* 장난감 상자 실루엣 */
+    content: "";
+    position: absolute;
+    right: 6%;
+    bottom: 60%;
+    width: 160px; height: 90px;
+    background: linear-gradient(180deg,#d64b3f,#b83a30);
+    border-radius: 8px;
+    box-shadow: inset 0 6px 0 rgba(255,255,255,.2), 0 6px 10px rgba(0,0,0,.2);
+    opacity: .55;
+  }
+
+  /* ===== HUD ===== */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 20px;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .hud-badge {
+    background: var(--panel);
+    border: 4px solid var(--wood-dark);
+    border-radius: 16px;
+    padding: 8px 16px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.18);
+    font-weight: 700;
+    color: var(--ink);
+    text-align: center;
+    min-width: 92px;
+  }
+  .hud-badge .label { font-size: 12px; letter-spacing: 1px; opacity: .7; text-transform: uppercase; }
+  .hud-badge .value { font-size: 28px; line-height: 1; font-family: 'Baloo 2'; }
+  #combo-badge { transition: transform .15s; }
+  #combo-badge.pulse { transform: scale(1.18) rotate(-3deg); }
+  #time-badge.warn .value { color: var(--red); }
+
+  #mute-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    background: var(--panel);
+    border: 4px solid var(--wood-dark);
+    border-radius: 50%;
+    width: 46px; height: 46px;
+    font-size: 22px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.18);
+  }
+
+  /* ===== 캐릭터(타겟) ===== */
+  #field { position: absolute; inset: 0; z-index: 3; }
+
+  .target {
+    position: absolute;
+    width: 120px;
+    cursor: pointer;
+    transform-origin: bottom center;
+    animation: pop-in .18s cubic-bezier(.2,1.4,.5,1) both;
+    filter: drop-shadow(0 8px 6px rgba(0,0,0,.28));
+  }
+  .target.leaving { animation: pop-out .18s ease-in forwards; }
+  .target:active { transform: scale(.92); }
+  .target svg { display: block; width: 100%; height: auto; pointer-events: none; }
+
+  @keyframes pop-in {
+    0%   { transform: translateY(60px) scale(.4); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  @keyframes pop-out {
+    0%   { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(30px) scale(.5); opacity: 0; }
+  }
+  @keyframes hit-burst {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.25) rotate(6deg); }
+    100% { transform: scale(0) rotate(-10deg); opacity: 0; }
+  }
+  .target.hit { animation: hit-burst .28s ease-in forwards; }
+
+  /* 점수 팝업 */
+  .popup {
+    position: absolute;
+    z-index: 6;
+    font-family: 'Baloo 2';
+    font-weight: 800;
+    font-size: 34px;
+    color: #fff;
+    text-shadow: 0 2px 0 rgba(0,0,0,.35);
+    pointer-events: none;
+    animation: float-up .7s ease-out forwards;
+  }
+  .popup.plus { color: #ffe14d; }
+  .popup.minus { color: #ff6b5e; }
+  @keyframes float-up {
+    0%   { transform: translateY(0) scale(.6); opacity: 0; }
+    20%  { transform: translateY(-6px) scale(1.1); opacity: 1; }
+    100% { transform: translateY(-70px) scale(1); opacity: 0; }
+  }
+
+  /* ===== 오버레이 화면 ===== */
+  .overlay {
+    position: absolute; inset: 0;
+    z-index: 20;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 18px;
+    background: rgba(20, 40, 70, .45);
+    backdrop-filter: blur(3px);
+    text-align: center;
+    padding: 24px;
+  }
+  .overlay.hidden { display: none; }
+
+  .title {
+    font-family: 'Baloo 2';
+    font-weight: 800;
+    font-size: clamp(38px, 7vw, 74px);
+    color: #fff;
+    line-height: 1;
+    text-shadow: 0 4px 0 var(--wood-dark), 0 8px 16px rgba(0,0,0,.4);
+  }
+  .title .accent { color: var(--yellow); }
+  .subtitle { color: #fff; font-size: 20px; font-weight: 500; opacity: .95; max-width: 520px; }
+
+  .btn {
+    cursor: pointer;
+    font-family: 'Baloo 2';
+    font-weight: 800;
+    font-size: 30px;
+    color: #fff;
+    background: linear-gradient(180deg, var(--red), #c0392b);
+    border: 5px solid #fff;
+    border-radius: 50px;
+    padding: 12px 54px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.3);
+    transition: transform .1s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .btn.green { background: linear-gradient(180deg, var(--green), #27ae60); }
+
+  .card {
+    background: var(--panel);
+    border: 6px solid var(--wood-dark);
+    border-radius: 22px;
+    padding: 22px 26px;
+    box-shadow: 0 10px 0 rgba(0,0,0,.25);
+    color: var(--ink);
+    max-width: 460px;
+    width: 92%;
+  }
+  .final-score { font-family: 'Baloo 2'; font-size: 30px; }
+  .final-score b { font-size: 48px; color: var(--red); display:block; }
+
+  .name-row { display: flex; gap: 8px; justify-content: center; margin: 6px 0 4px; }
+  .name-row input {
+    font-family: 'Fredoka'; font-size: 20px; font-weight: 600;
+    padding: 8px 14px; border: 3px solid var(--wood-dark); border-radius: 12px;
+    width: 200px; text-align: center; color: var(--ink);
+  }
+
+  /* 순위표 */
+  table.board { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 18px; }
+  table.board th, table.board td { padding: 6px 8px; }
+  table.board th { font-size: 13px; text-transform: uppercase; opacity: .6; letter-spacing: 1px; }
+  table.board tr { border-bottom: 2px dashed rgba(0,0,0,.12); }
+  table.board td.rank { font-family:'Baloo 2'; font-weight: 800; width: 40px; }
+  table.board td.score { text-align: right; font-family:'Baloo 2'; font-weight: 800; }
+  table.board td.name { text-align: left; }
+  table.board tr.you { background: #fff2b8; border-radius: 8px; }
+  table.board tr.you td.name::after { content: " ⭐"; }
+  .board-empty { opacity: .55; font-size: 16px; padding: 14px 0; }
+
+  .medal { }
+  .hint { font-size: 14px; opacity: .7; margin-top: 10px; }
+
+  /* 카운트다운 */
+  #countdown {
+    position: absolute; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Baloo 2'; font-weight: 800;
+    font-size: 160px; color: #fff;
+    text-shadow: 0 6px 0 var(--wood-dark), 0 10px 24px rgba(0,0,0,.4);
+    pointer-events: none;
+  }
+  #countdown.hidden { display: none; }
+  .cd-anim { animation: cd-pop .9s ease-out; }
+  @keyframes cd-pop {
+    0% { transform: scale(2.2); opacity: 0; }
+    30% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(.4); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="floor"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-badge" id="score-badge">
+      <div class="label">Score</div>
+      <div class="value" id="score-val">0</div>
+    </div>
+    <div class="hud-badge" id="combo-badge">
+      <div class="label">Combo</div>
+      <div class="value" id="combo-val">x1</div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:flex-start;">
+      <div class="hud-badge" id="time-badge">
+        <div class="label">Time</div>
+        <div class="value" id="time-val">60</div>
+      </div>
+      <button id="mute-btn" title="음소거 토글">🔊</button>
+    </div>
+  </div>
+
+  <!-- 캐릭터 필드 -->
+  <div id="field"></div>
+
+  <!-- 카운트다운 -->
+  <div id="countdown" class="hidden"></div>
+
+  <!-- 시작 화면 -->
+  <div class="overlay" id="start-screen">
+    <div class="title">TOY <span class="accent">SHOOTING</span></div>
+    <div class="subtitle">튀어나오는 장난감 친구들을 클릭해 점수를 모으세요!<br/>👽 에일리언을 클릭하면 감점이에요. 60초 안에 최고 점수에 도전!</div>
+    <button class="btn green" id="play-btn">▶ PLAY</button>
+    <div class="subtitle" id="best-line" style="font-size:16px;"></div>
+  </div>
+
+  <!-- 종료 화면 -->
+  <div class="overlay hidden" id="end-screen">
+    <div class="card">
+      <div class="final-score">최종 점수 <b id="final-score">0</b></div>
+      <div id="new-record" style="color:var(--red); font-weight:700; display:none;">🎉 신기록 달성!</div>
+      <div class="name-row">
+        <input id="name-input" maxlength="10" placeholder="이름 입력" />
+        <button class="btn green" id="save-btn" style="font-size:18px; padding:8px 20px; border-width:3px;">저장</button>
+      </div>
+      <div class="hint" id="save-hint">이름을 입력하고 저장하면 순위표에 등록됩니다.</div>
+      <table class="board" id="board">
+        <thead><tr><th>#</th><th style="text-align:left;">이름</th><th style="text-align:right;">점수</th></tr></thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+    <button class="btn" id="restart-btn">↻ 다시하기</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   토이스토리 슈팅게임
+   ========================================================= */
+(function () {
+  "use strict";
+
+  // ---------- DOM ----------
+  const field = document.getElementById("field");
+  const scoreVal = document.getElementById("score-val");
+  const comboVal = document.getElementById("combo-val");
+  const comboBadge = document.getElementById("combo-badge");
+  const timeVal = document.getElementById("time-val");
+  const timeBadge = document.getElementById("time-badge");
+  const startScreen = document.getElementById("start-screen");
+  const endScreen = document.getElementById("end-screen");
+  const countdownEl = document.getElementById("countdown");
+  const playBtn = document.getElementById("play-btn");
+  const restartBtn = document.getElementById("restart-btn");
+  const finalScoreEl = document.getElementById("final-score");
+  const newRecordEl = document.getElementById("new-record");
+  const nameInput = document.getElementById("name-input");
+  const saveBtn = document.getElementById("save-btn");
+  const saveHint = document.getElementById("save-hint");
+  const boardBody = document.getElementById("board-body");
+  const bestLine = document.getElementById("best-line");
+  const muteBtn = document.getElementById("mute-btn");
+
+  // ---------- 상태 ----------
+  const GAME_TIME = 60;      // 초
+  const LB_KEY = "toyshoot_leaderboard_v1";
+  const LB_SIZE = 8;
+
+  let state = "idle";        // idle | playing | gameover
+  let score = 0;
+  let combo = 0;
+  let bestCombo = 0;
+  let timeLeft = GAME_TIME;
+  let timerId = null;
+  let spawnId = null;
+  let lastRoundScore = 0;
+  let muted = false;
+  let activeTargets = 0;
+
+  // ---------- 점수 가중치 (낮을수록 자주) ----------
+  const SCORE_TABLE = [
+    { value: 10,  weight: 40 },
+    { value: 50,  weight: 27 },
+    { value: 100, weight: 18 },
+    { value: 200, weight: 10 },
+    { value: 500, weight: 5  },
+  ];
+  const TOTAL_WEIGHT = SCORE_TABLE.reduce((s, x) => s + x.weight, 0);
+
+  function pickScore() {
+    let r = Math.random() * TOTAL_WEIGHT;
+    for (const item of SCORE_TABLE) {
+      if (r < item.weight) return item.value;
+      r -= item.weight;
+    }
+    return 10;
+  }
+
+  // 점수가 높을수록 더 밝은 팻말 색
+  function plaqueColor(v) {
+    return ({10:"#c8892e",50:"#3aa76d",100:"#2f80ed",200:"#8e44ad",500:"#e74c3c"})[v] || "#c8892e";
+  }
+
+  // ---------- 캐릭터 SVG ----------
+  // 각 캐릭터는 viewBox 0 0 120 170, 하단에 점수 팻말 자리(y 132~168)
+  function plaqueSVG(value) {
+    const col = plaqueColor(value);
+    return `
+      <g>
+        <rect x="10" y="4" width="8" height="14" fill="#8a5c19"/>
+        <rect x="102" y="4" width="8" height="14" fill="#8a5c19"/>
+        <rect x="6" y="12" width="108" height="30" rx="7" fill="${col}" stroke="#5c3d10" stroke-width="3"/>
+        <rect x="12" y="17" width="96" height="20" rx="4" fill="#fff8e7"/>
+        <text x="60" y="33" text-anchor="middle" font-family="Baloo 2, sans-serif"
+              font-size="20" font-weight="800" fill="${col}">${value}</text>
+      </g>`;
+  }
+
+  const FACES = {
+    // 우디 — 카우보이 모자, 소가죽 조끼, 노랑+빨강 체크 셔츠, 빨강 스카프
+    woody: (v) => `
+      <svg viewBox="0 0 120 170">
+        <!-- 셔츠(체크) -->
+        <path d="M33 128 Q31 98 50 91 L70 91 Q89 98 87 128 Z" fill="#f2c531"/>
+        <g stroke="#d64f2b" stroke-width="1.6" opacity=".65">
+          <path d="M42 92 L40 128 M52 91 L52 128 M68 91 L68 128 M79 93 L82 128"/>
+          <path d="M33 104 L87 104 M32 116 L88 116"/>
+        </g>
+        <!-- 소가죽 조끼 -->
+        <path d="M41 91 L34 128 L47 128 L51 97 Z" fill="#fdf8ef" stroke="#c9a96a" stroke-width="1.4"/>
+        <path d="M79 91 L86 128 L73 128 L69 97 Z" fill="#fdf8ef" stroke="#c9a96a" stroke-width="1.4"/>
+        <ellipse cx="42" cy="110" rx="3.2" ry="4.5" fill="#2f2418"/>
+        <ellipse cx="81" cy="118" rx="2.6" ry="3.6" fill="#2f2418"/>
+        <ellipse cx="45" cy="121" rx="2" ry="2.6" fill="#2f2418"/>
+        <!-- 빨강 스카프 -->
+        <path d="M49 90 Q60 99 71 90 L67 98 Q60 103 53 98 Z" fill="#d64f2b"/>
+        <!-- 목 -->
+        <rect x="53" y="84" width="14" height="10" fill="#f0c398"/>
+        <!-- 귀 -->
+        <circle cx="31" cy="62" r="6" fill="#f0c398"/><circle cx="89" cy="62" r="6" fill="#f0c398"/>
+        <!-- 얼굴 -->
+        <path d="M33 60 Q33 34 60 34 Q87 34 87 60 Q87 82 60 88 Q33 82 33 60 Z" fill="#f3caa0"/>
+        <!-- 갈색 머리 -->
+        <path d="M36 46 Q42 34 52 37 Q56 31 62 36 Q70 32 78 42 Q66 40 60 44 Q48 40 36 46 Z" fill="#5b3a1a"/>
+        <!-- 카우보이 모자 -->
+        <path d="M20 52 Q60 62 100 52 Q96 44 60 45 Q24 44 20 52 Z" fill="#c78a3c" stroke="#9c6a22" stroke-width="1.4"/>
+        <path d="M39 46 Q43 22 60 22 Q77 22 81 46 Q60 39 39 46 Z" fill="#d69a44" stroke="#9c6a22" stroke-width="1.4"/>
+        <ellipse cx="60" cy="46" rx="21" ry="4.5" fill="#b87e30" opacity=".6"/>
+        <!-- 눈썹 -->
+        <path d="M45 55 q6 -3 11 -0.5" stroke="#6b4423" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M64 54.5 q5 -2.5 11 0.5" stroke="#6b4423" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <!-- 눈 -->
+        <ellipse cx="52" cy="62" rx="4" ry="5.2" fill="#fff"/><circle cx="52.8" cy="63" r="2.5" fill="#2f2418"/>
+        <ellipse cx="68" cy="62" rx="4" ry="5.2" fill="#fff"/><circle cx="67.2" cy="63" r="2.5" fill="#2f2418"/>
+        <!-- 큰 미소 -->
+        <path d="M47 73 Q60 88 73 73 Q60 79 47 73 Z" fill="#fff" stroke="#8a4a2a" stroke-width="1.8"/>
+        <path d="M45 72 Q60 78 75 72" stroke="#8a4a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="43" cy="72" rx="4.5" ry="3" fill="#f0a58a" opacity=".55"/>
+        <ellipse cx="77" cy="72" rx="4.5" ry="3" fill="#f0a58a" opacity=".55"/>
+        <g transform="translate(0,128)">${plaqueSVG(v)}</g>
+      </svg>`,
+    // 버즈 — 흰 우주복, 초록/보라 패널, 보라 후드, 초록 헬멧
+    buzz: (v) => `
+      <svg viewBox="0 0 120 170">
+        <!-- 우주복 몸통 -->
+        <path d="M32 128 Q30 98 51 91 L69 91 Q90 98 88 128 Z" fill="#f5f8fb" stroke="#c7d2da" stroke-width="1.5"/>
+        <!-- 초록 가슴 패널 -->
+        <rect x="45" y="98" width="30" height="22" rx="5" fill="#37bf67" stroke="#2b8a4e" stroke-width="1.5"/>
+        <circle cx="52" cy="105" r="2.6" fill="#e74c3c"/><circle cx="60" cy="105" r="2.6" fill="#f4d03f"/><circle cx="68" cy="105" r="2.6" fill="#2f80ed"/>
+        <rect x="50" y="112" width="20" height="4" rx="2" fill="#1f6b3a"/>
+        <!-- 보라 어깨/칼라 -->
+        <path d="M42 92 L60 101 L78 92 L75 99 L60 108 L45 99 Z" fill="#8e44ad"/>
+        <!-- 목/턱 -->
+        <path d="M40 58 Q40 40 60 40 Q80 40 80 58 Q80 82 60 90 Q40 82 40 58 Z" fill="#f3caa0"/>
+        <!-- 턱 갈라짐 -->
+        <path d="M60 82 v6" stroke="#d3a877" stroke-width="1.4" stroke-linecap="round"/>
+        <!-- 보라 후드 -->
+        <path d="M33 60 Q33 30 60 30 Q87 30 87 60 L79 60 Q79 42 60 42 Q41 42 41 60 Z" fill="#7d3ca0"/>
+        <!-- 초록 헬멧 테두리(뒤로 젖힌 돔) -->
+        <path d="M40 40 Q60 20 80 40" stroke="#37bf67" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <!-- 눈썹/눈 -->
+        <path d="M47 56 q5 -2 9 0" stroke="#5b3a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M64 56 q5 -2 9 0" stroke="#5b3a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="53" cy="62" rx="3.6" ry="4.8" fill="#fff"/><circle cx="53" cy="63" r="2.2" fill="#2f2418"/>
+        <ellipse cx="67" cy="62" rx="3.6" ry="4.8" fill="#fff"/><circle cx="67" cy="63" r="2.2" fill="#2f2418"/>
+        <!-- 자신만만한 미소 -->
+        <path d="M51 73 Q60 81 69 73" stroke="#8a4a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <g transform="translate(0,128)">${plaqueSVG(v)}</g>
+      </svg>`,
+    // 제시 — 빨강 카우걸 모자, 주황 긴 땋은 머리, 노랑 셔츠, 소무늬 바지, 주근깨
+    jessie: (v) => `
+      <svg viewBox="0 0 120 170">
+        <!-- 노랑 셔츠 -->
+        <path d="M33 128 Q31 98 51 91 L69 91 Q89 98 87 128 Z" fill="#f4d33f"/>
+        <!-- 소무늬 바지단 -->
+        <path d="M34 116 L86 116 L87 128 L33 128 Z" fill="#fdfaf3"/>
+        <circle cx="44" cy="122" r="3" fill="#2f2418"/><circle cx="60" cy="124" r="2.6" fill="#2f2418"/><circle cx="75" cy="121" r="3.2" fill="#2f2418"/>
+        <!-- 빨강 칼라 -->
+        <path d="M49 90 Q60 99 71 90 L67 98 Q60 103 53 98 Z" fill="#e74c3c"/>
+        <!-- 긴 땋은 머리 -->
+        <path d="M37 66 Q24 98 33 126" stroke="#e8862e" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M30 100 l14 4 M29 110 l14 4 M30 120 l13 3" stroke="#c96a1e" stroke-width="2"/>
+        <path d="M28 124 l5 10 l6 -9 Z" fill="#e8862e"/>
+        <!-- 노랑 리본 -->
+        <path d="M33 68 l-7 -4 l2 8 Z" fill="#f4d33f"/><path d="M37 68 l7 -4 l-2 8 Z" fill="#f4d33f"/>
+        <!-- 얼굴 -->
+        <path d="M34 62 Q34 38 60 38 Q86 38 86 62 Q86 82 60 88 Q34 82 34 62 Z" fill="#f3caa0"/>
+        <!-- 앞머리 -->
+        <path d="M35 56 Q42 42 60 42 Q78 42 85 56 Q72 49 60 49 Q48 49 35 56 Z" fill="#e8862e"/>
+        <!-- 빨강 카우걸 모자 -->
+        <path d="M24 48 Q60 58 96 48 Q92 39 60 39 Q28 39 24 48 Z" fill="#e74c3c" stroke="#b83227" stroke-width="1.4"/>
+        <path d="M41 41 Q45 20 60 20 Q75 20 79 41 Q60 33 41 41 Z" fill="#e74c3c" stroke="#b83227" stroke-width="1.4"/>
+        <ellipse cx="60" cy="41" rx="19" ry="4" fill="#c0392b" opacity=".6"/>
+        <!-- 눈 -->
+        <ellipse cx="52" cy="62" rx="3.8" ry="5" fill="#fff"/><circle cx="52" cy="63" r="2.3" fill="#2f2418"/>
+        <ellipse cx="68" cy="62" rx="3.8" ry="5" fill="#fff"/><circle cx="68" cy="63" r="2.3" fill="#2f2418"/>
+        <!-- 주근깨 -->
+        <circle cx="45" cy="70" r="1" fill="#c98a5c"/><circle cx="49" cy="72" r="1" fill="#c98a5c"/>
+        <circle cx="75" cy="70" r="1" fill="#c98a5c"/><circle cx="71" cy="72" r="1" fill="#c98a5c"/>
+        <!-- 큰 미소 -->
+        <path d="M48 73 Q60 86 72 73 Q60 80 48 73 Z" fill="#fff" stroke="#8a4a2a" stroke-width="1.8"/>
+        <path d="M46 72 Q60 78 74 72" stroke="#8a4a2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <g transform="translate(0,128)">${plaqueSVG(v)}</g>
+      </svg>`,
+    // 렉스 — 초록 티라노, 큰 머리, 작은 팔, 걱정스런 눈썹, 이빨
+    rex: (v) => `
+      <svg viewBox="0 0 120 170">
+        <!-- 몸통/꼬리 -->
+        <path d="M48 128 Q34 112 40 94 Q46 78 66 76 Q90 74 96 96 Q100 114 86 128 Z" fill="#8bc34a"/>
+        <path d="M92 100 Q112 96 116 108 Q104 114 92 108 Z" fill="#8bc34a"/>
+        <!-- 밝은 배 -->
+        <path d="M58 124 Q52 106 64 98 Q80 94 84 112 Q86 122 76 128 Z" fill="#cbe79b"/>
+        <!-- 등 돌기 -->
+        <path d="M50 84 l-8 -5 M55 76 l-5 -9 M64 72 l0 -10 M74 73 l7 -9 M84 80 l8 -6" stroke="#6fa03a" stroke-width="4" stroke-linecap="round"/>
+        <!-- 큰 머리 -->
+        <path d="M38 86 Q34 58 66 56 Q98 56 98 84 Q98 100 74 102 Q48 102 38 86 Z" fill="#8bc34a"/>
+        <!-- 콧구멍 -->
+        <ellipse cx="44" cy="80" rx="1.6" ry="2" fill="#5f8a2f"/>
+        <!-- 입 + 이빨 -->
+        <path d="M39 88 Q60 96 92 90" stroke="#5f8a2f" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M46 89 l3 -4 l3 4 Z M55 90 l3 -4 l3 4 Z M66 90 l3 -4 l3 4 Z M77 89 l3 -4 l3 4 Z" fill="#fff"/>
+        <!-- 걱정스런 눈썹 -->
+        <path d="M56 66 q9 -4 16 1" stroke="#5f8a2f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M78 68 q7 -3 12 1" stroke="#5f8a2f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <!-- 눈 -->
+        <circle cx="66" cy="74" r="6.5" fill="#fff"/><circle cx="67.5" cy="75" r="3.2" fill="#111"/>
+        <circle cx="84" cy="74" r="6" fill="#fff"/><circle cx="85.5" cy="75" r="3" fill="#111"/>
+        <!-- 작은 팔 -->
+        <path d="M54 100 q-9 1 -10 10" stroke="#7cb342" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M44 110 l-4 2 M44 110 l-1 4" stroke="#7cb342" stroke-width="3" stroke-linecap="round"/>
+        <g transform="translate(0,128)">${plaqueSVG(v)}</g>
+      </svg>`,
+    // 에일리언(LGM) — 초록, 세 눈, 안테나, 우주복 칼라, "우~" 벌린 입
+    alien: (v) => `
+      <svg viewBox="0 0 120 170">
+        <!-- 초록 우주복 몸통 -->
+        <path d="M34 128 Q32 100 60 96 Q88 100 86 128 Z" fill="#37bf67"/>
+        <!-- 은색 칼라 -->
+        <path d="M42 100 Q60 110 78 100 L74 106 Q60 114 46 106 Z" fill="#d8e0e6"/>
+        <path d="M55 104 l0 6 M60 105 l0 7 M65 104 l0 6" stroke="#9fb0ba" stroke-width="1.4"/>
+        <!-- 머리 -->
+        <path d="M36 70 Q36 42 60 42 Q84 42 84 70 Q84 92 60 98 Q36 92 36 70 Z" fill="#5fe39a"/>
+        <!-- 안테나 -->
+        <path d="M48 46 Q44 30 40 26" stroke="#3aa76d" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="39" cy="24" r="4" fill="#ffd23f"/>
+        <path d="M72 46 Q76 30 80 26" stroke="#3aa76d" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="81" cy="24" r="4" fill="#ffd23f"/>
+        <!-- 세 개의 눈 -->
+        <ellipse cx="47" cy="70" rx="7" ry="8.5" fill="#fff" stroke="#2f8f57" stroke-width="1.2"/><circle cx="47" cy="72" r="3.6" fill="#2b2b2b"/><circle cx="48.4" cy="70" r="1.2" fill="#fff"/>
+        <ellipse cx="60" cy="65" rx="7.5" ry="9" fill="#fff" stroke="#2f8f57" stroke-width="1.2"/><circle cx="60" cy="67" r="3.8" fill="#2b2b2b"/><circle cx="61.4" cy="65" r="1.2" fill="#fff"/>
+        <ellipse cx="73" cy="70" rx="7" ry="8.5" fill="#fff" stroke="#2f8f57" stroke-width="1.2"/><circle cx="73" cy="72" r="3.6" fill="#2b2b2b"/><circle cx="74.4" cy="70" r="1.2" fill="#fff"/>
+        <!-- 벌린 입 -->
+        <ellipse cx="60" cy="86" rx="6" ry="4.5" fill="#2f8f57"/>
+        <g transform="translate(0,128)">${plaqueSVG(v)}</g>
+      </svg>`,
+  };
+
+  const GOOD_CHARS = ["woody", "buzz", "jessie", "rex"];
+
+  // ---------- 사운드 (Web Audio) ----------
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch (e) { audioCtx = null; }
+    }
+  }
+  function beep(freq, dur, type, vol) {
+    if (muted || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || 0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+  const sfx = {
+    hit()     { beep(660, 0.12, "triangle", 0.18); beep(990, 0.10, "sine", 0.12); },
+    big()     { beep(523, 0.10, "triangle", 0.2); setTimeout(()=>beep(784,0.14,"triangle",0.2),70); },
+    penalty() { beep(160, 0.28, "sawtooth", 0.22); },
+    spawn()   { beep(420, 0.05, "sine", 0.05); },
+    start()   { beep(523,0.12,"triangle",0.2); setTimeout(()=>beep(659,0.12,"triangle",0.2),120); setTimeout(()=>beep(784,0.18,"triangle",0.2),240); },
+    over()    { beep(392,0.18,"triangle",0.2); setTimeout(()=>beep(330,0.18,"triangle",0.2),160); setTimeout(()=>beep(262,0.3,"triangle",0.2),320); },
+  };
+
+  // ---------- 콤보 배율 ----------
+  function comboMultiplier() {
+    // 5콤보마다 +0.5, 최대 x3
+    const m = 1 + Math.floor(combo / 5) * 0.5;
+    return Math.min(m, 3);
+  }
+  function updateComboUI() {
+    const m = comboMultiplier();
+    comboVal.textContent = "x" + (m % 1 === 0 ? m : m.toFixed(1));
+    comboBadge.classList.remove("pulse");
+    void comboBadge.offsetWidth;
+    comboBadge.classList.add("pulse");
+  }
+
+  // ---------- 스폰 ----------
+  function difficulty() {
+    // 경과 비율 0~1
+    const elapsed = (GAME_TIME - timeLeft) / GAME_TIME;
+    return elapsed;
+  }
+
+  function scheduleSpawn() {
+    if (state !== "playing") return;
+    const d = difficulty();
+    // 스폰 간격: 초반 750ms → 후반 320ms
+    const base = 750 - d * 430;
+    const jitter = Math.random() * 220;
+    const delay = Math.max(220, base + jitter - 110);
+    spawnId = setTimeout(() => {
+      spawnWave();
+      scheduleSpawn();
+    }, delay);
+  }
+
+  function spawnWave() {
+    if (state !== "playing") return;
+    const d = difficulty();
+    // 동시 등장: 후반일수록 가끔 2~3개
+    let count = 1;
+    const roll = Math.random();
+    if (d > 0.35 && roll > 0.7) count = 2;
+    if (d > 0.65 && roll > 0.9) count = 3;
+    for (let i = 0; i < count; i++) spawnOne();
+  }
+
+  function spawnOne() {
+    if (state !== "playing") return;
+    // 에일리언(페널티) 등장 확률: 난이도에 따라 12%~22%
+    const isAlien = Math.random() < (0.12 + difficulty() * 0.10);
+    const value = pickScore();
+    const charKey = isAlien ? "alien" : GOOD_CHARS[Math.floor(Math.random() * GOOD_CHARS.length)];
+
+    const el = document.createElement("div");
+    el.className = "target";
+    el.innerHTML = FACES[charKey](value);
+
+    // 위치: 필드 안, 바닥 위쪽 영역
+    const W = field.clientWidth, H = field.clientHeight;
+    const tw = 120, th = 170;
+    const left = 20 + Math.random() * Math.max(1, (W - tw - 40));
+    const top = 90 + Math.random() * Math.max(1, (H * 0.72 - th));
+    el.style.left = left + "px";
+    el.style.top = top + "px";
+
+    el.dataset.alien = isAlien ? "1" : "0";
+    el.dataset.value = value;
+    let handled = false;
+
+    // 0.7초 뒤 사라짐 (미클릭 → 콤보 리셋, 좋은 캐릭터였다면)
+    const lifeId = setTimeout(() => {
+      if (handled) return;
+      handled = true;
+      el.classList.add("leaving");
+      setTimeout(() => el.remove(), 180);
+      activeTargets--;
+      if (!isAlien) {
+        // 좋은 캐릭터를 놓침 → 콤보 리셋
+        combo = 0;
+        updateComboUI();
+      }
+    }, 700);
+
+    el.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      if (handled || state !== "playing") return;
+      handled = true;
+      clearTimeout(lifeId);
+      activeTargets--;
+      onHit(el, isAlien, value, ev);
+    });
+
+    field.appendChild(el);
+    activeTargets++;
+    sfx.spawn();
+  }
+
+  function onHit(el, isAlien, value, ev) {
+    const rect = el.getBoundingClientRect();
+    if (isAlien) {
+      // 페널티
+      const penalty = 100;
+      score = Math.max(0, score - penalty);
+      combo = 0;
+      updateComboUI();
+      showPopup(rect.left + rect.width / 2, rect.top + 30, "-" + penalty, "minus");
+      sfx.penalty();
+      shake();
+    } else {
+      combo++;
+      if (combo > bestCombo) bestCombo = combo;
+      const mult = comboMultiplier();
+      const gained = Math.round(value * mult);
+      score += gained;
+      updateComboUI();
+      const label = mult > 1 ? ("+" + gained) : ("+" + value);
+      showPopup(rect.left + rect.width / 2, rect.top + 30, label, "plus");
+      value >= 200 ? sfx.big() : sfx.hit();
+    }
+    el.classList.add("hit");
+    setTimeout(() => el.remove(), 280);
+    updateScoreUI();
+  }
+
+  function showPopup(x, y, text, cls) {
+    const p = document.createElement("div");
+    p.className = "popup " + cls;
+    p.textContent = text;
+    p.style.left = x + "px";
+    p.style.top = y + "px";
+    p.style.transform = "translateX(-50%)";
+    document.getElementById("game").appendChild(p);
+    setTimeout(() => p.remove(), 700);
+  }
+
+  function shake() {
+    const g = document.getElementById("game");
+    g.animate(
+      [{transform:"translate(0,0)"},{transform:"translate(-8px,4px)"},{transform:"translate(7px,-3px)"},{transform:"translate(0,0)"}],
+      {duration: 220, easing: "ease-in-out"}
+    );
+  }
+
+  function updateScoreUI() { scoreVal.textContent = score; }
+
+  // ---------- 타이머 ----------
+  function tick() {
+    timeLeft--;
+    timeVal.textContent = timeLeft;
+    if (timeLeft <= 10) timeBadge.classList.add("warn");
+    if (timeLeft <= 0) endGame();
+  }
+
+  // ---------- 게임 흐름 ----------
+  function startGame() {
+    ensureAudio();
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    state = "idle";
+    score = 0; combo = 0; bestCombo = 0; timeLeft = GAME_TIME; activeTargets = 0;
+    field.innerHTML = "";
+    updateScoreUI(); updateComboUI();
+    timeVal.textContent = timeLeft;
+    timeBadge.classList.remove("warn");
+    startScreen.classList.add("hidden");
+    endScreen.classList.add("hidden");
+    runCountdown(() => {
+      state = "playing";
+      sfx.start();
+      timerId = setInterval(tick, 1000);
+      scheduleSpawn();
+    });
+  }
+
+  function runCountdown(done) {
+    let n = 3;
+    countdownEl.classList.remove("hidden");
+    const show = () => {
+      countdownEl.textContent = n > 0 ? n : "GO!";
+      countdownEl.classList.remove("cd-anim");
+      void countdownEl.offsetWidth;
+      countdownEl.classList.add("cd-anim");
+      beep(n > 0 ? 500 : 800, 0.15, "triangle", 0.18);
+      if (n < 0) { countdownEl.classList.add("hidden"); done(); return; }
+      n--;
+      setTimeout(show, 800);
+    };
+    show();
+  }
+
+  function endGame() {
+    state = "gameover";
+    clearInterval(timerId);
+    clearTimeout(spawnId);
+    // 남은 캐릭터 정리
+    Array.from(field.children).forEach((c) => {
+      c.classList.add("leaving");
+      setTimeout(() => c.remove(), 200);
+    });
+    lastRoundScore = score;
+    sfx.over();
+
+    finalScoreEl.textContent = score;
+    const best = getBest();
+    newRecordEl.style.display = score > best && score > 0 ? "block" : "none";
+
+    // 저장 UI 초기화
+    saveBtn.disabled = false;
+    nameInput.disabled = false;
+    nameInput.value = "";
+    saveHint.textContent = "이름을 입력하고 저장하면 순위표에 등록됩니다.";
+    renderBoard(null);
+    endScreen.classList.remove("hidden");
+    nameInput.focus();
+  }
+
+  // ---------- 리더보드 (localStorage) ----------
+  function loadBoard() {
+    try {
+      const raw = localStorage.getItem(LB_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveBoard(arr) {
+    try { localStorage.setItem(LB_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function getBest() {
+    const b = loadBoard();
+    return b.length ? b[0].score : 0;
+  }
+  function renderBoard(highlightId) {
+    const arr = loadBoard();
+    boardBody.innerHTML = "";
+    if (!arr.length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="3" class="board-empty">아직 기록이 없어요. 첫 주인공이 되어보세요!</td>`;
+      boardBody.appendChild(tr);
+      return;
+    }
+    const medals = ["🥇","🥈","🥉"];
+    arr.forEach((row, i) => {
+      const tr = document.createElement("tr");
+      if (highlightId && row.id === highlightId) tr.className = "you";
+      const rankCell = i < 3 ? medals[i] : (i + 1);
+      tr.innerHTML =
+        `<td class="rank">${rankCell}</td>` +
+        `<td class="name">${escapeHtml(row.name)}</td>` +
+        `<td class="score">${row.score}</td>`;
+      boardBody.appendChild(tr);
+    });
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) =>
+      ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function commitScore() {
+    let name = (nameInput.value || "").trim();
+    if (!name) name = "Player";
+    const arr = loadBoard();
+    const id = "e" + timeLeft + "_" + score + "_" + arr.length + "_" + name.length;
+    arr.push({ name: name.slice(0, 10), score: lastRoundScore, id });
+    arr.sort((a, b) => b.score - a.score);
+    const trimmed = arr.slice(0, LB_SIZE);
+    saveBoard(trimmed);
+    // 하이라이트: 트림 후에도 남아있으면 표시
+    const kept = trimmed.some((r) => r.id === id);
+    renderBoard(kept ? id : null);
+    saveBtn.disabled = true;
+    nameInput.disabled = true;
+    saveHint.textContent = kept ? "순위표에 등록되었어요! ⭐"
+                                : `아쉽게 TOP ${LB_SIZE}에는 못 들었어요. 다시 도전!`;
+    updateBestLine();
+  }
+
+  function updateBestLine() {
+    const best = getBest();
+    bestLine.textContent = best > 0 ? ("🏆 최고 기록: " + best + "점") : "";
+  }
+
+  // ---------- 이벤트 ----------
+  playBtn.addEventListener("click", startGame);
+  restartBtn.addEventListener("click", startGame);
+  saveBtn.addEventListener("click", () => { if (!saveBtn.disabled) commitScore(); });
+  nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !saveBtn.disabled) commitScore(); });
+  muteBtn.addEventListener("click", () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? "🔇" : "🔊";
+  });
+
+  // 초기화
+  updateBestLine();
+  updateComboUI();
+})();
+</script>
+</body>
+</html>
